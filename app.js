@@ -113,6 +113,45 @@ let saved=null;try{saved=localStorage.getItem('theme')}catch{}
 setTheme(saved||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'),false);
 if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: light)');const on=mq.addEventListener?e=>{try{if(!localStorage.getItem('theme'))setTheme(e.matches?'light':'dark',false)}catch{}}:null;if(on)mq.addEventListener('change',on)}
 tt.onclick=()=>setTheme(root.dataset.theme==='light'?'dark':'light',true);
+/* ===== font style picker ===== */
+const FONTS=[
+ {id:'ruqaa',n:'الرقعة',d:'الافتراضي: عناوين رقعة وخط تجوال للنص',head:"'Aref Ruqaa',serif",body:'Tajawal,Arial,sans-serif'},
+ {id:'amiri',n:'أميري',d:'نسخ كلاسيكي بحبر وورق',head:"'Amiri',serif",body:"'Amiri',serif"},
+ {id:'cairo',n:'القاهرة',d:'هندسي حديث وواضح',head:"'Cairo',sans-serif",body:"'Cairo',sans-serif"},
+ {id:'messiri',n:'المسيري',d:'معاصر أنيق بانحناءات ناعمة',head:"'El Messiri',sans-serif",body:"'El Messiri',sans-serif"},
+ {id:'reem',n:'الكوفي',d:'عناوين كوفية هندسية ونص المرعي',head:"'Reem Kufi',sans-serif",body:"'Almarai',sans-serif"},
+ {id:'tajawal',n:'تجوال',d:'بسيط نظيف للعناوين والنص',head:"'Tajawal',sans-serif",body:"'Tajawal',sans-serif"}
+];
+const FONT_SAMPLE='ذاكرة الأعلام العربية ١٩٦٦';
+const fBtn=$('fontBtn'),fPanel=$('fontPanel'),fBack=$('fontBackdrop'),fList=$('fontList');
+let fontCur='ruqaa';try{fontCur=localStorage.getItem('font')||root.dataset.font||'ruqaa'}catch{}
+if(!FONTS.some(f=>f.id===fontCur))fontCur='ruqaa';
+function setFont(id,persist){
+  if(!FONTS.some(f=>f.id===id))id='ruqaa';
+  fontCur=id;root.dataset.font=id;
+  if(persist){try{localStorage.setItem('font',id)}catch{}}
+  [...fList.children].forEach(b=>b.setAttribute('aria-checked',String(b.dataset.font===id)));
+}
+function renderFonts(){
+  fList.replaceChildren(...FONTS.map(f=>{
+    const b=el('button','font-opt');b.type='button';b.dataset.font=f.id;b.setAttribute('role','radio');
+    b.setAttribute('aria-checked',String(f.id===fontCur));
+    const nm=el('span','font-opt-name',f.n);nm.style.fontFamily=f.head;
+    const ds=el('span','font-opt-desc',f.d);
+    const sm=el('span','font-opt-sample',FONT_SAMPLE);sm.style.fontFamily=f.body;
+    const ck=el('span','font-opt-check','✓');ck.setAttribute('aria-hidden','true');
+    b.append(nm,ds,sm,ck);
+    b.onclick=()=>setFont(f.id,true);
+    return b;
+  }));
+}
+function openFonts(){renderFonts();fPanel.hidden=false;fBack.hidden=false;fBtn.setAttribute('aria-expanded','true');const c=$('fontClose');if(c)c.focus()}
+function closeFonts(){fPanel.hidden=true;fBack.hidden=true;fBtn.setAttribute('aria-expanded','false');fBtn.focus()}
+fBtn.onclick=()=>{fPanel.hidden?openFonts():closeFonts()};
+fBack.onclick=closeFonts;
+$('fontClose').onclick=closeFonts;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!fPanel.hidden){e.preventDefault();closeFonts()}});
+setFont(fontCur,false);
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}});
 /* suggestions */
 const sg=$('suggest'),inp=$('search');let sgItems=[],sgActive=-1;
