@@ -152,7 +152,7 @@ fBack.onclick=closeFonts;
 $('fontClose').onclick=closeFonts;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!fPanel.hidden){e.preventDefault();closeFonts()}});
 setFont(fontCur,false);
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){var pv=document.getElementById('peopleView');if(pv&&pv.hidden)return;e.preventDefault();$('search').focus()}});
 /* suggestions */
 const sg=$('suggest'),inp=$('search');let sgItems=[],sgActive=-1;
 function closeSuggest(){sg.hidden=true;sgActive=-1;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant')}

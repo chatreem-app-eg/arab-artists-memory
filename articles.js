@@ -1,0 +1,260 @@
+'use strict';
+/* ===== قسم المقالات والقصص ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (n) { return new Intl.NumberFormat('ar-EG').format(n); };
+  function normalize(s) {
+    return String(s || '').normalize('NFKD')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; })
+      .replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; })
+      .toLowerCase().trim();
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  var state = { loaded: false, loading: false, items: [], outlet: '', q: '', sort: 'pdf', limit: 8, filtered: [] };
+  var collator = new Intl.Collator('ar');
+
+  /* ---------- data ---------- */
+  function prepare(list) {
+    list.forEach(function (a, i) {
+      a.i = i;
+      a.key = normalize([a.h, a.o, a.d, a.n, a.a, a.b].join(' '));
+      var years = String(a.d || '').match(/[12][0-9]{3}/g);
+      a.year = years ? Number(years[years.length - 1]) : 0;
+    });
+    return list;
+  }
+  function loadData(done) {
+    if (state.loaded) { done(); return; }
+    if (state.loading) return;
+    state.loading = true;
+    var s = document.createElement('script');
+    s.src = 'data/articles.js';
+    s.async = true;
+    s.onload = function () {
+      state.items = prepare(window.D_ARTICLES || []);
+      state.loaded = true; state.loading = false;
+      buildChips();
+      var t = $('tabArticlesCount'); if (t) t.textContent = fmt(state.items.length);
+      done();
+    };
+    s.onerror = function () {
+      state.loading = false;
+      var l = $('artLoading');
+      if (l) { l.textContent = 'مش قادر أحمل المقالات دلوقتي. اتأكد من الاتصال وجرّب تاني.'; l.classList.add('art-error'); }
+    };
+    document.head.appendChild(s);
+  }
+
+  /* ---------- chips ---------- */
+  function buildChips() {
+    var box = $('artOutlets');
+    if (!box || box.dataset.built) return;
+    box.dataset.built = '1';
+    var counts = new Map();
+    state.items.forEach(function (a) { counts.set(a.o, (counts.get(a.o) || 0) + 1); });
+    var all = el('button', 'chip', 'كل الوسائل (' + fmt(state.items.length) + ')');
+    all.type = 'button'; all.dataset.outlet = ''; all.setAttribute('aria-pressed', 'true');
+    all.onclick = function () { setOutlet('', all); };
+    box.appendChild(all);
+    Array.from(counts.entries()).sort(function (x, y) { return y[1] - x[1] || collator.compare(x[0], y[0]); })
+      .forEach(function (pair) {
+        var b = el('button', 'chip', pair[0] + ' (' + fmt(pair[1]) + ')');
+        b.type = 'button'; b.dataset.outlet = pair[0]; b.setAttribute('aria-pressed', 'false');
+        b.onclick = function () { setOutlet(pair[0], b); };
+        box.appendChild(b);
+      });
+    var st = $('artStatTotal'); if (st) st.textContent = fmt(state.items.length);
+    var so = $('artStatOutlets'); if (so) so.textContent = fmt(counts.size);
+    var chips = Array.from(box.querySelectorAll('[data-outlet]'));
+    if (chips.length > 8) {
+      box.classList.add('is-collapsed');
+      var toggle = el('button', 'chip chip-more', 'كل الوسائل (' + fmt(chips.length) + ') ↓');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.onclick = function () {
+        var open = box.classList.toggle('is-collapsed') === false;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'عرض أقل ↑' : 'كل الوسائل (' + fmt(chips.length) + ') ↓';
+      };
+      box.appendChild(toggle);
+    }
+  }
+  function setOutlet(v, btn) {
+    state.outlet = v;
+    document.querySelectorAll('#artOutlets [data-outlet]').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x === btn));
+    });
+    apply();
+  }
+
+  /* ---------- render ---------- */
+  function apply() {
+    state.limit = 8;
+    var words = normalize($('artSearch').value).split(/\s+/).filter(Boolean);
+    state.filtered = state.items.filter(function (a) {
+      if (state.outlet && a.o !== state.outlet) return false;
+      return words.every(function (w) { return a.key.indexOf(w) !== -1; });
+    });
+    if (state.sort === 'outlet') {
+      state.filtered.sort(function (x, y) { return collator.compare(x.o, y.o) || x.i - y.i; });
+    } else if (state.sort === 'new') {
+      state.filtered.sort(function (x, y) { return (y.year || 0) - (x.year || 0) || x.i - y.i; });
+    } else {
+      state.filtered.sort(function (x, y) { return x.i - y.i; });
+    }
+    draw();
+  }
+  function entryText(a) {
+    var meta = [a.o, a.d || a.n, a.a ? 'بقلم ' + a.a : ''].filter(Boolean).join(' · ');
+    return a.h + '\n' + meta + '\n\n' + a.b + '\n\n' + a.u;
+  }
+  function card(a) {
+    var node = el('article', 'artcard');
+    node.appendChild(el('h3', '', a.h));
+    var meta = el('p', 'art-meta');
+    meta.appendChild(el('span', 'art-outlet', a.o));
+    var dt = a.d || a.n;
+    if (dt) meta.appendChild(el('span', 'art-date', dt));
+    if (a.a) meta.appendChild(el('span', 'art-author', 'بقلم ' + a.a));
+    node.appendChild(meta);
+    node.appendChild(el('p', 'art-body', a.b));
+    var acts = el('div', 'art-actions');
+    var src = el('a', 'art-src');
+    src.href = a.u; src.target = '_blank'; src.rel = 'noopener noreferrer';
+    src.appendChild(el('span', '', 'قراءة الأصل على ' + a.o));
+    src.appendChild(el('span', '', '↗'));
+    src.setAttribute('aria-label', 'قراءة المادة الأصلية على ' + a.o + '، يفتح في نافذة جديدة');
+    var btn = el('button', 'copybtn');
+    btn.type = 'button';
+    btn.appendChild(el('span', 'copybtn-ico', '⧉'));
+    btn.appendChild(el('span', 'copybtn-txt', 'نسخ المقال'));
+    btn.setAttribute('aria-label', 'نسخ نص المقال: ' + a.h);
+    btn.onclick = function () { doCopy(a, btn); };
+    acts.appendChild(src);
+    acts.appendChild(btn);
+    node.appendChild(acts);
+    return node;
+  }
+  function draw() {
+    var list = $('artList');
+    var frag = document.createDocumentFragment();
+    if (!state.filtered.length) {
+      var empty = el('div', 'empty');
+      empty.appendChild(el('h3', '', 'مفيش مقالات مطابقة'));
+      empty.appendChild(el('p', '', 'جرّب كلمة أقصر، أو اختار وسيلة تانية من الفلاتر.'));
+      var b = el('button', 'load-more', 'إعادة ضبط البحث');
+      b.type = 'button';
+      b.onclick = function () {
+        $('artSearch').value = '';
+        var first = document.querySelector('#artOutlets [data-outlet]');
+        setOutlet('', first);
+      };
+      empty.appendChild(b);
+      frag.appendChild(empty);
+    } else {
+      state.filtered.slice(0, state.limit).forEach(function (a) { frag.appendChild(card(a)); });
+    }
+    list.replaceChildren(frag);
+    var status = $('artStatus');
+    if (status) {
+      status.textContent = state.filtered.length
+        ? fmt(state.filtered.length) + ' مادة' + (state.outlet ? ' من ' + state.outlet : '') + ' من أصل ' + fmt(state.items.length)
+        : 'مفيش نتائج';
+    }
+    var shown = $('artShown');
+    if (shown) shown.textContent = state.filtered.length
+      ? 'تُعرض ' + fmt(Math.min(state.limit, state.filtered.length)) + ' من ' + fmt(state.filtered.length) + ' مادة'
+      : '';
+    var more = $('artMore');
+    if (more) more.hidden = state.limit >= state.filtered.length;
+    var sh = $('artStatShown'); if (sh) sh.textContent = fmt(Math.min(state.limit, state.filtered.length));
+    var clr = $('artClear'); if (clr) clr.hidden = !$('artSearch').value;
+  }
+
+  /* ---------- copy ---------- */
+  var toastTimer;
+  function toast(msg) {
+    var t = $('copyToast');
+    if (!t) {
+      t = el('div', 'copy-toast'); t.id = 'copyToast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function doCopy(a, btn) {
+    var text = entryText(a);
+    var done = function (ok) {
+      var txt = btn.querySelector('.copybtn-txt');
+      if (ok) {
+        btn.classList.add('copied');
+        if (txt) txt.textContent = 'تم النسخ ✓';
+        toast('تم النسخ');
+        setTimeout(function () {
+          btn.classList.remove('copied');
+          if (txt) txt.textContent = 'نسخ المقال';
+        }, 1800);
+      } else {
+        toast('النسخ مش متاح، جرّب تحدد النص بإيدك');
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  }
+
+  /* ---------- views ---------- */
+  function show(view, push) {
+    var art = view === 'articles';
+    $('articlesView').hidden = !art;
+    $('peopleView').hidden = art;
+    $('tabArticles').setAttribute('aria-pressed', String(art));
+    $('tabPeople').setAttribute('aria-pressed', String(!art));
+    if (push !== false) {
+      try { history.replaceState(null, '', art ? '#articles' : location.pathname + location.search); } catch (e) {}
+    }
+    if (art) loadData(apply);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('tabPeople').onclick = function () { show('people'); };
+  $('tabArticles').onclick = function () { show('articles'); };
+
+  var t;
+  $('artSearch').addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 120); });
+  $('artClear').onclick = function () { $('artSearch').value = ''; apply(); $('artSearch').focus(); };
+  $('artSort').addEventListener('change', function () { state.sort = $('artSort').value; apply(); });
+  $('artMore').onclick = function () { state.limit += 8; draw(); };
+
+  if (location.hash === '#articles') show('articles', false);
+})();
