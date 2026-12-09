@@ -51,6 +51,10 @@
     } else {
       html = '<span class="flmrev">من ' + fmt(lo) + ' إلى ' + fmt(hi) + ' جنيه</span><span class="flmbadge">المصادر اختلفت</span>';
     }
+    if (out.length === 1 && lo === hi && !adj.length) {
+      var r0 = out[0][0], s0 = SRC[r0[2]] || [r0[2], ''];
+      return '<div><span class="flmrev">' + fmt(r0[0]) + ' جنيه</span><span class="flmbadge">' + (KIND[r0[4]] || '') + ' · ' + s0[0] + ' · رقم سنة ' + r0[3] + '</span></div>';
+    }
     var parts = [];
     out.forEach(function (g) {
       g.forEach(function (r) {
