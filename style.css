@@ -138,3 +138,6 @@ html[data-theme=light] .copy-toast{color:#fffdf6}
 @media(min-width:900px){.viewswitch{max-width:560px}.artlist{max-width:940px}.art-body{font-size:16.5px}}
 #artOutlets.is-collapsed [data-outlet]:nth-child(n+9){display:none}
 .chip-more{border-style:dashed;color:var(--gold)}
+/* ===== hook line at the top of every article card ===== */
+.art-hook{margin:14px 0 0;padding:12px 16px;border-inline-start:3px solid var(--gold);border-radius:0 12px 12px 0;background:var(--tag-bg);font-family:var(--font-heading);font-size:19px;line-height:1.9;font-weight:700;color:var(--nick-ink)}
+@media(max-width:600px){.art-hook{font-size:17px;line-height:1.85;padding:10px 13px}}
