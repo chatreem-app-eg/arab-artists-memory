@@ -18,7 +18,15 @@
     return n;
   }
 
-  var state = { loaded: false, loading: false, items: [], outlet: '', q: '', sort: 'pdf', limit: 8, filtered: [] };
+  /* ---------- تم نشره (محفوظ على الجهاز) ---------- */
+  var PUB_KEY = 'artPublished.v1';
+  var pub = {};
+  try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
+  function isPub(a) { return pub[a.h] === 1; }
+  function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
+  function pubCount() { return state.items.filter(isPub).length; }
+
+  var state = { pubf: 'all', loaded: false, loading: false, items: [], outlet: '', q: '', sort: 'pdf', limit: 8, filtered: [] };
   var collator = new Intl.Collator('ar');
 
   /* ---------- data ---------- */
@@ -42,6 +50,7 @@
       state.items = prepare(window.D_ARTICLES || []);
       state.loaded = true; state.loading = false;
       buildChips();
+      buildPubFilter();
       var t = $('tabArticlesCount'); if (t) t.textContent = fmt(state.items.length);
       done();
     };
@@ -87,6 +96,29 @@
       box.appendChild(toggle);
     }
   }
+  function updatePubChips() {
+    var n = pubCount(), tot = state.items.length;
+    var map = { all: 'الكل (' + fmt(tot) + ')', pub: 'تم نشره (' + fmt(n) + ')', unpub: 'لم يُنشر بعد (' + fmt(tot - n) + ')' };
+    document.querySelectorAll('#artPubf [data-pubf]').forEach(function (b) {
+      b.textContent = map[b.dataset.pubf];
+      b.setAttribute('aria-pressed', String(b.dataset.pubf === state.pubf));
+    });
+  }
+  function buildPubFilter() {
+    if ($('artPubf')) return;
+    var row = el('div', 'chip-row');
+    row.appendChild(el('span', 'chip-label', 'حالة النشر'));
+    var box = el('div', 'country-chips'); box.id = 'artPubf'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'تصفية بحالة النشر');
+    ['all', 'pub', 'unpub'].forEach(function (k) {
+      var b = el('button', 'chip', ''); b.type = 'button'; b.dataset.pubf = k;
+      b.onclick = function () { state.pubf = k; updatePubChips(); apply(); };
+      box.appendChild(b);
+    });
+    row.appendChild(box);
+    var host = $('artOutlets') && $('artOutlets').parentNode && $('artOutlets').parentNode.parentNode;
+    if (host) host.appendChild(row);
+    updatePubChips();
+  }
   function setOutlet(v, btn) {
     state.outlet = v;
     document.querySelectorAll('#artOutlets [data-outlet]').forEach(function (x) {
@@ -101,6 +133,8 @@
     var words = normalize($('artSearch').value).split(/\s+/).filter(Boolean);
     state.filtered = state.items.filter(function (a) {
       if (state.outlet && a.o !== state.outlet) return false;
+      if (state.pubf === 'pub' && !isPub(a)) return false;
+      if (state.pubf === 'unpub' && isPub(a)) return false;
       return words.every(function (w) { return a.key.indexOf(w) !== -1; });
     });
     if (state.sort === 'outlet') {
@@ -139,8 +173,27 @@
     btn.appendChild(el('span', 'copybtn-txt', 'نسخ المقال'));
     btn.setAttribute('aria-label', 'نسخ نص المقال: ' + a.h);
     btn.onclick = function () { doCopy(a, btn); };
+    var pb = el('button', 'pubbtn');
+    pb.type = 'button';
+    var paint = function () {
+      var on = isPub(a);
+      pb.classList.toggle('is-on', on);
+      node.classList.toggle('is-published', on);
+      pb.textContent = on ? 'تم نشره ✓' : 'تحديد كمنشور';
+      pb.setAttribute('aria-pressed', String(on));
+      pb.setAttribute('aria-label', (on ? 'إلغاء علامة تم النشر: ' : 'تحديد كمنشور: ') + a.h);
+    };
+    pb.onclick = function () {
+      if (isPub(a)) delete pub[a.h]; else pub[a.h] = 1;
+      savePub();
+      paint();
+      updatePubChips();
+      if (state.pubf !== 'all') { var keep = state.limit; apply(); state.limit = keep; draw(); }
+    };
+    paint();
     acts.appendChild(src);
     acts.appendChild(btn);
+    acts.appendChild(pb);
     node.appendChild(acts);
     return node;
   }
@@ -154,7 +207,7 @@
       var b = el('button', 'load-more', 'إعادة ضبط البحث');
       b.type = 'button';
       b.onclick = function () {
-        $('artSearch').value = '';
+        $('artSearch').value = ''; state.pubf = 'all'; updatePubChips();
         var first = document.querySelector('#artOutlets [data-outlet]');
         setOutlet('', first);
       };
