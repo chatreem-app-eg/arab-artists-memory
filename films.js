@@ -14,7 +14,8 @@
   var D = window.D_FILMS || { films: [], src: {} };
   var SRC = D.src || {};
   var KIND = { ticket: 'شباك التذاكر', est: 'تقدير', adj: 'معادل تضخم (٢٠١٩)' };
-  var state = { q: '', dec: '', star: '', sort: 'rev-desc', shown: 0 };
+  var state = { q: '', dec: '', star: '', tier: '', sort: 'rev-desc', shown: 0 };
+  var TIER = 1000000;
   var PAGE = 40;
   var items = [];
 
@@ -72,7 +73,7 @@
   function card(it, rank) {
     var f = it.f;
     var h = '<article class="flmcard"><h3>' + (rank ? '<span class="flmrank">' + rank + '</span> ' : '') + f.t + (f.e ? ' <small style="color:#777;font-weight:400">(' + f.e + ')</small>' : '') + '</h3>';
-    h += '<div class="flmmeta"><span>' + f.y + '</span>' + (f.d && f.d.length ? '<span>إخراج: ' + f.d.join('، ') + '</span>' : '') + '</div>';
+    h += '<div class="flmmeta"><span>' + f.y + '</span>' + (it.rev < TIER ? '<span class="flmtier">أقل من مليون جنيه</span>' : '') + (f.d && f.d.length ? '<span>إخراج: ' + f.d.join('، ') + '</span>' : '') + '</div>';
     h += revLine(f);
     if (f.c && f.c.length) h += '<p class="flmcast">بطولة: ' + f.c.join('، ') + '</p>';
     if (f.n) h += '<div class="flmnote">' + f.n + '</div>';
@@ -92,6 +93,8 @@
         if (Math.floor(it.y / 10) * 10 !== d) return false;
       }
       if (state.star && (it.f.c || []).indexOf(state.star) === -1) return false;
+      if (state.tier === 'big' && it.rev < TIER) return false;
+      if (state.tier === 'small' && it.rev >= TIER) return false;
       return true;
     }).sort(function (a, b) {
       switch (state.sort) {
@@ -109,7 +112,7 @@
     var box = $('flmList');
     var slice = list.slice(0, state.shown || PAGE);
     box.innerHTML = slice.map(function (it, i) {
-      return card(it, state.sort === 'rev-desc' ? i + 1 : 0);
+      return card(it, (state.sort === 'rev-desc' && it.rev >= TIER) ? i + 1 : 0);
     }).join('') || '<p class="art-loading">مفيش نتائج مطابقة.</p>';
     $('flmStatus').textContent = list.length + ' فيلم';
     $('flmShown').textContent = 'معروض ' + slice.length + ' من ' + list.length;
@@ -134,10 +137,20 @@
       sh += '<button type="button" class="chip" data-star="' + s + '" aria-pressed="false">' + s + ' <span class="chip-n">' + nf.format(stars[s]) + '</span></button>';
     });
     $('flmStars').innerHTML = sh;
+    var big = items.filter(function (i) { return i.rev >= TIER; }).length;
+    $('flmTiers').innerHTML = '<button type="button" class="chip" data-tier="" aria-pressed="true">الكل</button>' +
+      '<button type="button" class="chip" data-tier="big" aria-pressed="false">مليون جنيه وأكثر <span class="chip-n">' + nf.format(big) + '</span></button>' +
+      '<button type="button" class="chip" data-tier="small" aria-pressed="false">أقل من مليون <span class="chip-n">' + nf.format(items.length - big) + '</span></button>';
     $('flmDecades').onclick = function (e) {
       var b = e.target.closest('button[data-dec]'); if (!b) return;
       state.dec = b.getAttribute('data-dec'); state.shown = 0;
       Array.prototype.forEach.call($('flmDecades').children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
+      render();
+    };
+    $('flmTiers').onclick = function (e) {
+      var b = e.target.closest('button[data-tier]'); if (!b) return;
+      state.tier = b.getAttribute('data-tier'); state.shown = 0;
+      Array.prototype.forEach.call($('flmTiers').children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
       render();
     };
     $('flmStars').onclick = function (e) {
