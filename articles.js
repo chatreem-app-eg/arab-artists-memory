@@ -29,7 +29,7 @@
   try { cpy = JSON.parse(localStorage.getItem(CPY_KEY) || '{}') || {}; } catch (e) { cpy = {}; }
   function isCpy(a) { return cpy[a.h] === 1; }
   function saveCpy() { try { localStorage.setItem(CPY_KEY, JSON.stringify(cpy)); } catch (e) {} }
-  function isDone(a) { return isPub(a) && isCpy(a); }
+  function isDone(a) { return isPub(a); }
   function mainItems() { return state.items.filter(function (a) { return !isDone(a); }); }
   function pubCount() { return mainItems().filter(isPub).length; }
 
@@ -110,7 +110,7 @@
       b.textContent = vmap[b.dataset.view];
       b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
     });
-    var pf = $('artPubf'); if (pf && pf.parentNode) pf.parentNode.hidden = state.view === 'done';
+    var pf = $('artPubf'); if (pf && pf.parentNode) pf.parentNode.hidden = true;
     var map = { all: 'الكل (' + fmt(tot) + ')', pub: 'تم نشره (' + fmt(n) + ')', unpub: 'لم يُنشر بعد (' + fmt(tot - n) + ')' };
     document.querySelectorAll('#artPubf [data-pubf]').forEach(function (b) {
       b.textContent = map[b.dataset.pubf];
@@ -212,7 +212,7 @@
       savePub();
       paint();
       updatePubChips();
-      if (was) toast('رجعت للقائمة الرئيسية');
+      if (was) toast('رجعت للقائمة الرئيسية'); else if (isDone(a)) toast('تم النشر، والمقال انتقل إلى «تم نشرها ونسخها»');
       if (was || isDone(a) || state.pubf !== 'all') { var keep = state.limit; apply(); state.limit = keep; draw(); }
     };
     paint();
@@ -297,14 +297,6 @@
       if (ok) {
         btn.classList.add('copied');
         if (txt) txt.textContent = 'تم النسخ ✓';
-        if (!isCpy(a)) {
-          cpy[a.h] = 1; saveCpy(); updatePubChips();
-          if (isDone(a)) {
-            toast('تم النسخ، والمقال انتقل إلى «تم نشرها ونسخها»');
-            var keep = state.limit; setTimeout(function () { apply(); state.limit = keep; draw(); }, 900);
-            return;
-          }
-        }
         toast('تم النسخ');
         setTimeout(function () {
           btn.classList.remove('copied');
