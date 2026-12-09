@@ -121,13 +121,13 @@
     });
     var dh = '<button type="button" class="chip" data-dec="" aria-pressed="true">الكل</button>';
     Object.keys(decs).sort().forEach(function (d) {
-      dh += '<button type="button" class="chip" data-dec="' + d + '" aria-pressed="false">' + d + 's <span class="chip-n">' + decs[d] + '</span></button>';
+      dh += '<button type="button" class="chip" data-dec="' + d + '" aria-pressed="false">' + nf.format(d) + 's <span class="chip-n">' + nf.format(decs[d]) + '</span></button>';
     });
     $('flmDecades').innerHTML = dh;
     var top = Object.keys(stars).filter(function (k) { return stars[k] >= 3; }).sort(function (a, b) { return stars[b] - stars[a]; }).slice(0, 24);
     var sh = '<button type="button" class="chip" data-star="" aria-pressed="true">الكل</button>';
     top.forEach(function (s) {
-      sh += '<button type="button" class="chip" data-star="' + s + '" aria-pressed="false">' + s + ' <span class="chip-n">' + stars[s] + '</span></button>';
+      sh += '<button type="button" class="chip" data-star="' + s + '" aria-pressed="false">' + s + ' <span class="chip-n">' + nf.format(stars[s]) + '</span></button>';
     });
     $('flmStars').innerHTML = sh;
     $('flmDecades').onclick = function (e) {
@@ -149,7 +149,7 @@
     var top = items.reduce(function (a, b) { return b.rev > a.rev ? b : a; }, items[0]);
     $('flmStatTop').textContent = top ? nf.format(top.rev) : '—';
     var ys = items.map(function (i) { return i.y; });
-    $('flmStatYears').textContent = Math.min.apply(null, ys) + '–' + Math.max.apply(null, ys);
+    $('flmStatYears').textContent = nf.format(Math.min.apply(null, ys)) + '–' + nf.format(Math.max.apply(null, ys));
   }
 
   /* views */
