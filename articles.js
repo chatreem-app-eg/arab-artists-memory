@@ -25,7 +25,7 @@
   function prepare(list) {
     list.forEach(function (a, i) {
       a.i = i;
-      a.key = normalize([a.h, a.o, a.d, a.n, a.a, a.b].join(' '));
+      a.key = normalize([a.h, a.o, a.d, a.n, a.a, a.k, a.b].join(' '));
       var years = String(a.d || '').match(/[12][0-9]{3}/g);
       a.year = years ? Number(years[years.length - 1]) : 0;
     });
@@ -114,7 +114,7 @@
   }
   function entryText(a) {
     var meta = [a.o, a.d || a.n, a.a ? 'بقلم ' + a.a : ''].filter(Boolean).join(' · ');
-    return a.h + '\n' + meta + '\n\n' + a.b + '\n\n' + a.u;
+    return a.h + '\n' + meta + '\n\n' + (a.k ? a.k + '\n\n' : '') + a.b + '\n\n' + a.u;
   }
   function card(a) {
     var node = el('article', 'artcard');
@@ -125,6 +125,7 @@
     if (dt) meta.appendChild(el('span', 'art-date', dt));
     if (a.a) meta.appendChild(el('span', 'art-author', 'بقلم ' + a.a));
     node.appendChild(meta);
+    if (a.k) node.appendChild(el('p', 'art-hook', a.k));
     node.appendChild(el('p', 'art-body', a.b));
     var acts = el('div', 'art-actions');
     var src = el('a', 'art-src');
