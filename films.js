@@ -73,7 +73,7 @@
   function card(it, rank) {
     var f = it.f;
     var h = '<article class="flmcard"><h3>' + (rank ? '<span class="flmrank">' + rank + '</span> ' : '') + f.t + (f.e ? ' <small style="color:#777;font-weight:400">(' + f.e + ')</small>' : '') + '</h3>';
-    h += '<div class="flmmeta"><span>' + f.y + '</span>' + (it.rev < TIER ? '<span class="flmtier">أقل من مليون جنيه</span>' : '') + (f.d && f.d.length ? '<span>إخراج: ' + f.d.join('، ') + '</span>' : '') + '</div>';
+    h += '<div class="flmmeta"><span>' + f.y + '</span>' + (it.rev < TIER ? '<span class="flmtier">أقل من مليون جنيه</span>' : '') + (f.d && f.d.length ? '<span>إخراج: ' + f.d.join('، ') + '</span>' : '') + (f.wk ? '<span>' + nf.format(f.wk) + ' أسبوع في دور العرض</span>' : '') + (f.cn ? '<span>' + f.cn + '</span>' : '') + (f.tk ? '<span>' + nf.format(f.tk) + ' تذكرة</span>' : '') + '</div>';
     h += revLine(f);
     if (f.c && f.c.length) h += '<p class="flmcast">بطولة: ' + f.c.join('، ') + '</p>';
     if (f.n) h += '<div class="flmnote">' + f.n + '</div>';
