@@ -24,9 +24,16 @@
   try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
   function isPub(a) { return pub[a.h] === 1; }
   function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
-  function pubCount() { return state.items.filter(isPub).length; }
+  var CPY_KEY = 'artCopied.v1';
+  var cpy = {};
+  try { cpy = JSON.parse(localStorage.getItem(CPY_KEY) || '{}') || {}; } catch (e) { cpy = {}; }
+  function isCpy(a) { return cpy[a.h] === 1; }
+  function saveCpy() { try { localStorage.setItem(CPY_KEY, JSON.stringify(cpy)); } catch (e) {} }
+  function isDone(a) { return isPub(a) && isCpy(a); }
+  function mainItems() { return state.items.filter(function (a) { return !isDone(a); }); }
+  function pubCount() { return mainItems().filter(isPub).length; }
 
-  var state = { pubf: 'all', loaded: false, loading: false, items: [], outlet: '', q: '', sort: 'pdf', limit: 8, filtered: [] };
+  var state = { view: 'main', pubf: 'all', loaded: false, loading: false, items: [], outlet: '', q: '', sort: 'pdf', limit: 8, filtered: [] };
   var collator = new Intl.Collator('ar');
 
   /* ---------- data ---------- */
@@ -97,7 +104,13 @@
     }
   }
   function updatePubChips() {
-    var n = pubCount(), tot = state.items.length;
+    var n = pubCount(), tot = mainItems().length, dn = state.items.length - tot;
+    var vmap = { main: 'القائمة الرئيسية (' + fmt(tot) + ')', done: 'تم نشرها ونسخها (' + fmt(dn) + ')' };
+    document.querySelectorAll('#artViewf [data-view]').forEach(function (b) {
+      b.textContent = vmap[b.dataset.view];
+      b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
+    });
+    var pf = $('artPubf'); if (pf && pf.parentNode) pf.parentNode.hidden = state.view === 'done';
     var map = { all: 'الكل (' + fmt(tot) + ')', pub: 'تم نشره (' + fmt(n) + ')', unpub: 'لم يُنشر بعد (' + fmt(tot - n) + ')' };
     document.querySelectorAll('#artPubf [data-pubf]').forEach(function (b) {
       b.textContent = map[b.dataset.pubf];
@@ -106,6 +119,15 @@
   }
   function buildPubFilter() {
     if ($('artPubf')) return;
+    var vrow = el('div', 'chip-row');
+    vrow.appendChild(el('span', 'chip-label', 'القائمة'));
+    var vbox = el('div', 'country-chips'); vbox.id = 'artViewf'; vbox.setAttribute('role', 'group'); vbox.setAttribute('aria-label', 'اختيار القائمة');
+    ['main', 'done'].forEach(function (k) {
+      var b = el('button', 'chip', ''); b.type = 'button'; b.dataset.view = k;
+      b.onclick = function () { state.view = k; if (k === 'done') state.pubf = 'all'; updatePubChips(); apply(); };
+      vbox.appendChild(b);
+    });
+    vrow.appendChild(vbox);
     var row = el('div', 'chip-row');
     row.appendChild(el('span', 'chip-label', 'حالة النشر'));
     var box = el('div', 'country-chips'); box.id = 'artPubf'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'تصفية بحالة النشر');
@@ -116,7 +138,7 @@
     });
     row.appendChild(box);
     var host = $('artOutlets') && $('artOutlets').parentNode && $('artOutlets').parentNode.parentNode;
-    if (host) host.appendChild(row);
+    if (host) { host.appendChild(vrow); host.appendChild(row); }
     updatePubChips();
   }
   function setOutlet(v, btn) {
@@ -133,8 +155,9 @@
     var words = normalize($('artSearch').value).split(/\s+/).filter(Boolean);
     state.filtered = state.items.filter(function (a) {
       if (state.outlet && a.o !== state.outlet) return false;
-      if (state.pubf === 'pub' && !isPub(a)) return false;
-      if (state.pubf === 'unpub' && isPub(a)) return false;
+      if ((state.view === 'done') !== isDone(a)) return false;
+      if (state.view === 'main' && state.pubf === 'pub' && !isPub(a)) return false;
+      if (state.view === 'main' && state.pubf === 'unpub' && isPub(a)) return false;
       return words.every(function (w) { return a.key.indexOf(w) !== -1; });
     });
     if (state.sort === 'outlet') {
@@ -179,16 +202,18 @@
       var on = isPub(a);
       pb.classList.toggle('is-on', on);
       node.classList.toggle('is-published', on);
-      pb.textContent = on ? 'تم نشره ✓' : 'تحديد كمنشور';
+      pb.textContent = state.view === 'done' ? 'إعادة للقائمة الرئيسية ↩' : (on ? 'تم نشره ✓' : 'تحديد كمنشور');
       pb.setAttribute('aria-pressed', String(on));
       pb.setAttribute('aria-label', (on ? 'إلغاء علامة تم النشر: ' : 'تحديد كمنشور: ') + a.h);
     };
     pb.onclick = function () {
-      if (isPub(a)) delete pub[a.h]; else pub[a.h] = 1;
+      var was = isDone(a);
+      if (isPub(a)) { delete pub[a.h]; delete cpy[a.h]; saveCpy(); } else pub[a.h] = 1;
       savePub();
       paint();
       updatePubChips();
-      if (state.pubf !== 'all') { var keep = state.limit; apply(); state.limit = keep; draw(); }
+      if (was) toast('رجعت للقائمة الرئيسية');
+      if (was || isDone(a) || state.pubf !== 'all') { var keep = state.limit; apply(); state.limit = keep; draw(); }
     };
     paint();
     acts.appendChild(src);
@@ -207,7 +232,7 @@
       var b = el('button', 'load-more', 'إعادة ضبط البحث');
       b.type = 'button';
       b.onclick = function () {
-        $('artSearch').value = ''; state.pubf = 'all'; updatePubChips();
+        $('artSearch').value = ''; state.pubf = 'all'; state.view = 'main'; updatePubChips();
         var first = document.querySelector('#artOutlets [data-outlet]');
         setOutlet('', first);
       };
@@ -220,7 +245,7 @@
     var status = $('artStatus');
     if (status) {
       status.textContent = state.filtered.length
-        ? fmt(state.filtered.length) + ' مادة' + (state.outlet ? ' من ' + state.outlet : '') + ' من أصل ' + fmt(state.items.length)
+        ? (state.view === 'done' ? 'تم نشرها ونسخها: ' : '') + fmt(state.filtered.length) + ' مادة' + (state.outlet ? ' من ' + state.outlet : '') + ' من أصل ' + fmt(state.items.length)
         : 'مفيش نتائج';
     }
     var shown = $('artShown');
@@ -272,6 +297,14 @@
       if (ok) {
         btn.classList.add('copied');
         if (txt) txt.textContent = 'تم النسخ ✓';
+        if (!isCpy(a)) {
+          cpy[a.h] = 1; saveCpy(); updatePubChips();
+          if (isDone(a)) {
+            toast('تم النسخ، والمقال انتقل إلى «تم نشرها ونسخها»');
+            var keep = state.limit; setTimeout(function () { apply(); state.limit = keep; draw(); }, 900);
+            return;
+          }
+        }
         toast('تم النسخ');
         setTimeout(function () {
           btn.classList.remove('copied');
