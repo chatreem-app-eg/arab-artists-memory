@@ -22,7 +22,9 @@
   var PUB_KEY = 'artPublished.v1';
   var pub = {};
   try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
-  function isPub(a) { return pub[a.h] === 1; }
+  var VER = '20261209b';
+  function pkey(a) { return a.h + '¦' + (a.u || ''); }
+  function isPub(a) { return pub[pkey(a)] === 1 || pub[a.h] === 1; }
   function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
   var CPY_KEY = 'artCopied.v1';
   var cpy = {};
@@ -51,7 +53,7 @@
     if (state.loading) return;
     state.loading = true;
     var s = document.createElement('script');
-    s.src = 'data/articles.js';
+    s.src = 'data/articles.js?v=' + VER;
     s.async = true;
     s.onload = function () {
       state.items = prepare(window.D_ARTICLES || []);
@@ -208,7 +210,7 @@
     };
     pb.onclick = function () {
       var was = isDone(a);
-      if (isPub(a)) { delete pub[a.h]; delete cpy[a.h]; saveCpy(); } else pub[a.h] = 1;
+      if (isPub(a)) { delete pub[a.h]; delete pub[pkey(a)]; } else pub[pkey(a)] = 1;
       savePub();
       paint();
       updatePubChips();
@@ -312,6 +314,20 @@
       done(legacyCopy(text));
     }
   }
+
+  /* ---------- تحديث تلقائي: لو في نسخة أحدث من الموقع نعيد التحميل مرة واحدة ---------- */
+  function checkVersion() {
+    try {
+      fetch('version.json?c=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.v || j.v === VER) return;
+        var k = 'verReload.' + j.v;
+        if (sessionStorage.getItem(k)) return;
+        sessionStorage.setItem(k, '1');
+        location.replace(location.pathname + '?v=' + j.v + location.hash);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  checkVersion();
 
   /* ---------- views ---------- */
   function show(view, push) {
