@@ -13,7 +13,7 @@
   }
   var D = window.D_FILMS || { films: [], src: {} };
   var SRC = D.src || {};
-  var KIND = { ticket: 'شباك التذاكر', est: 'تقدير', adj: 'معادل تضخم (٢٠١٩)' };
+  var KIND = { ticket: 'شباك التذاكر', est: 'تقدير', adj: 'معادل تضخم (٢٠١٩)', press: 'إيراد منشور' };
   var state = { q: '', dec: '', star: '', tier: '', sort: 'rev-desc', shown: 0 };
   var TIER = 1000000;
   var PAGE = 40;
