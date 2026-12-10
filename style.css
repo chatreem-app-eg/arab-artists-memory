@@ -149,3 +149,20 @@ html[data-theme=light] .copy-toast{color:#fffdf6}
 .artcard.is-published:hover{border-color:#3fbf72}
 html[data-theme=light] .artcard.is-published{background:linear-gradient(145deg,#d9f1e2,#eaf8ef)}
 @media(max-width:600px){.pubbtn{flex:1 1 100%;font-size:13.5px}}
+
+/* بوست جاهز */
+.post-btn{margin-top:.6rem;display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(232,197,122,.55);background:rgba(232,197,122,.08);color:#e8c57a;border-radius:.6rem;padding:.45rem .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+.post-btn:hover,.post-btn:focus-visible{background:rgba(232,197,122,.18)}
+.post-overlay{position:fixed;inset:0;background:rgba(4,14,18,.78);z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media(min-width:700px){.post-overlay{align-items:center;padding:1.5rem}}
+.post-box{background:#08222b;color:#eaf2f2;width:100%;max-width:640px;max-height:88vh;overflow:auto;border:1px solid rgba(232,197,122,.35);border-radius:1rem 1rem 0 0;padding:1rem 1.1rem 1.4rem}
+@media(min-width:700px){.post-box{border-radius:1rem}}
+.post-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+.post-kicker{font-size:.8rem;color:#e8c57a}
+.post-close{background:transparent;border:0;color:#cfe0e0;font-size:1.2rem;cursor:pointer;padding:.2rem .4rem;line-height:1}
+.post-hook{font-size:1.05rem;font-weight:700;line-height:1.6;margin:0 0 .8rem;color:#fff}
+.post-para{font-size:.95rem;line-height:1.85;margin:0 0 .7rem;color:#dbe7e7}
+.post-copy{margin:.5rem 0 1rem;border:0;background:#e8c57a;color:#08222b;border-radius:.6rem;padding:.6rem 1rem;font:inherit;font-weight:700;cursor:pointer}
+.post-src{border-top:1px solid rgba(255,255,255,.12);padding-top:.7rem;display:flex;flex-direction:column;gap:.35rem;font-size:.8rem;color:#9fb6b6}
+.post-src b{color:#cfe0e0;font-size:.8rem}
+.post-src-link{color:#8fd0d8;text-decoration:none;word-break:break-word}

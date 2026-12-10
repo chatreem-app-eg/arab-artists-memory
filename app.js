@@ -19,6 +19,43 @@ function photoEl(a,cls,w,h){
     return img}
   return el('span',cls==='sg-ph'?'sg-mono':'monogram',a.n?a.n[0]:'؟');
 }
+
+function postOf(a){const P=window.D_POSTS||{};return P[a.n]||null}
+function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
+function copyText(txt,btn){const done=()=>{const o=btn.textContent;btn.textContent='اتنسخ ✓';setTimeout(()=>btn.textContent=o,1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done))}else fallbackCopy(txt,done)}
+function postText(a,p){return p.h+'\n\n'+p.b.join('\n\n')+'\n\nالمصادر:\n'+p.s.map(s=>'• '+s.t+'\n'+s.u).join('\n')}
+function openPost(a){
+  const p=postOf(a);if(!p)return;
+  const ov=el('div','post-overlay');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','بوست جاهز عن '+a.n);
+  const box=el('div','post-box');
+  const head=el('div','post-head');
+  head.append(el('span','post-kicker','بوست جاهز · '+a.n));
+  const x=el('button','post-close','✕');x.type='button';x.setAttribute('aria-label','إغلاق');
+  head.append(x);box.append(head);
+  box.append(el('p','post-hook',p.h));
+  p.b.forEach(t=>box.append(el('p','post-para',t)));
+  const cp=el('button','post-copy','انسخ البوست');cp.type='button';
+  cp.onclick=()=>copyText(postText(a,p),cp);
+  box.append(cp);
+  const src=el('div','post-src');
+  src.append(el('b','','المصادر'));
+  p.s.forEach(s=>{const li=el('a','post-src-link',s.t);li.href=s.u;li.target='_blank';li.rel='noopener noreferrer';src.append(li)});
+  box.append(src);
+  ov.append(box);document.body.append(ov);
+  document.documentElement.style.overflow='hidden';
+  const close=()=>{ov.remove();document.documentElement.style.overflow='';document.removeEventListener('keydown',esc)};
+  const esc=e=>{if(e.key==='Escape')close()};
+  document.addEventListener('keydown',esc);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()});
+  x.onclick=close;
+}
+function readyPostBtn(a){
+  if(!postOf(a))return null;
+  const b=el('button','post-btn','بوست جاهز');b.type='button';
+  b.setAttribute('aria-label','بوست جاهز عن '+a.n);
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();openPost(a)};
+  return b;
+}
 function card(a){
   const node=el('article','artist');
   const top=el('div','card-top'),face=el('div','face');
@@ -39,6 +76,7 @@ function card(a){
   if(a.x&&a.cat!=='extra')tags.append(el('span','tag cat',BADGE.extra));
   a.jobs.forEach(j=>tags.append(el('span','tag',j)));
   node.append(tags);
+  const pb=readyPostBtn(a);if(pb)node.append(pb);
   if(a.t)node.append(el('p','note',a.t));
   const link=el('a','wiki');
   try{const u=new URL(a.u);if(u.protocol==='https:'&&u.hostname==='ar.wikipedia.org'){
