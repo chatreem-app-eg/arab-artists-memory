@@ -166,3 +166,6 @@ html[data-theme=light] .artcard.is-published{background:linear-gradient(145deg,#
 .post-src{border-top:1px solid rgba(255,255,255,.12);padding-top:.7rem;display:flex;flex-direction:column;gap:.35rem;font-size:.8rem;color:#9fb6b6}
 .post-src b{color:#cfe0e0;font-size:.8rem}
 .post-src-link{color:#8fd0d8;text-decoration:none;word-break:break-word}
+
+.post-sec{margin:1.1rem 0 .4rem;font-size:.95rem;color:#e8c57a;font-weight:700}
+.post-end{margin:1rem 0 .2rem;font-size:.98rem;line-height:1.8;color:#fff;background:rgba(232,197,122,.08);border-right:3px solid #e8c57a;padding:.6rem .7rem;border-radius:.4rem}

@@ -23,7 +23,14 @@ function photoEl(a,cls,w,h){
 function postOf(a){const P=window.D_POSTS||{};return P[a.n]||null}
 function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
 function copyText(txt,btn){const done=()=>{const o=btn.textContent;btn.textContent='اتنسخ ✓';setTimeout(()=>btn.textContent=o,1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done))}else fallbackCopy(txt,done)}
-function postText(a,p){return p.h+'\n\n'+p.b.join('\n\n')+'\n\nالمصادر:\n'+p.s.map(s=>'• '+s.t+'\n'+s.u).join('\n')}
+function postText(a,p){
+  const L=[p.h,''];
+  (p.sec||[]).forEach(s=>{L.push(s.t);(s.p||[]).forEach(t=>L.push(t));L.push('')});
+  if(p.end)L.push(p.end,'');
+  L.push('المصادر:');
+  (p.s||[]).forEach(s=>{L.push('• '+s.t);L.push(s.u)});
+  return L.join('\n');
+}
 function openPost(a){
   const p=postOf(a);if(!p)return;
   const ov=el('div','post-overlay');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','بوست جاهز عن '+a.n);
@@ -33,13 +40,17 @@ function openPost(a){
   const x=el('button','post-close','✕');x.type='button';x.setAttribute('aria-label','إغلاق');
   head.append(x);box.append(head);
   box.append(el('p','post-hook',p.h));
-  p.b.forEach(t=>box.append(el('p','post-para',t)));
-  const cp=el('button','post-copy','انسخ البوست');cp.type='button';
+  (p.sec||[]).forEach(s=>{
+    box.append(el('h4','post-sec',s.t));
+    (s.p||[]).forEach(t=>box.append(el('p','post-para',t)));
+  });
+  if(p.end)box.append(el('p','post-end',p.end));
+  const cp=el('button','post-copy','انسخ البوست كامل');cp.type='button';
   cp.onclick=()=>copyText(postText(a,p),cp);
   box.append(cp);
   const src=el('div','post-src');
   src.append(el('b','','المصادر'));
-  p.s.forEach(s=>{const li=el('a','post-src-link',s.t);li.href=s.u;li.target='_blank';li.rel='noopener noreferrer';src.append(li)});
+  (p.s||[]).forEach(s=>{const li=el('a','post-src-link',s.t);li.href=s.u;li.target='_blank';li.rel='noopener noreferrer';src.append(li)});
   box.append(src);
   ov.append(box);document.body.append(ov);
   document.documentElement.style.overflow='hidden';
