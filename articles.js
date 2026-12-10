@@ -22,7 +22,7 @@
   var PUB_KEY = 'artPublished.v1';
   var pub = {};
   try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
-  var VER = '20261212arqponmlkjihgffedcba';
+  var VER = '20261212asrqponmlkjihgffedcba';
   function pkey(a) { return a.h + '¦' + (a.u || ''); }
   function isPub(a) { return pub[pkey(a)] === 1 || pub[a.h] === 1; }
   function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
