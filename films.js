@@ -11,8 +11,54 @@
       .replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; })
       .toLowerCase().trim();
   }
-  var D = window.D_FILMS || { films: [], src: {} };
-  var SRC = D.src || {};
+  var D = null;
+  var SRC = {};
+  var inited = false, loading = false;
+  function assetVer() { var s = document.querySelector('script[src*="data/artists.js"]'); var m = s && s.getAttribute('src').match(/[?&]v=([^&]+)/); return m ? m[1] : ''; }
+  function ensureFilms(done) {
+    if (window.D_FILMS) { init(); done(); return; }
+    if (loading) return;
+    loading = true;
+    var l = document.querySelector('#flmList .art-loading');
+    if (l) { l.classList.remove('art-error'); l.textContent = 'جارٍ تحميل الأرقام… أول تحميل بياخد لحظة على النت البطيء'; }
+    var s = document.createElement('script');
+    s.src = 'data/films.js?v=' + assetVer();
+    s.async = true;
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true; loading = false;
+      fail('التحميل بياخد وقت أطول من المعتاد. اتأكد من الاتصال وجرّب تاني.');
+    }, 25000);
+    function fail(msg) {
+      var el = document.querySelector('#flmList .art-loading');
+      if (!el) return;
+      el.classList.add('art-error');
+      el.textContent = msg + ' ';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'load-more'; b.textContent = 'جرّب تاني';
+      b.onclick = function () { el.classList.remove('art-error'); el.textContent = 'جارٍ تحميل الأرقام…'; loading = false; ensureFilms(function () {}); };
+      el.appendChild(b);
+    }
+    s.onload = function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer); loading = false;
+      try { init(); done(); } catch (e) { fail('حصلت مشكلة في ترتيب الأرقام على الجهاز ده. جرّب تاني.'); }
+    };
+    s.onerror = function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer); loading = false;
+      fail('مش قادر أحمل الأرقام دلوقتي. اتأكد من الاتصال وجرّب تاني.');
+    };
+    document.head.appendChild(s);
+  }
+  function init() {
+    if (inited) return;
+    D = window.D_FILMS || { films: [], src: {} };
+    SRC = D.src || {};
+    prep(); stats(); chips(); render();
+    inited = true;
+  }
   var KIND = { ticket: 'شباك التذاكر', est: 'تقدير', adj: 'معادل تضخم (٢٠١٩)', press: 'إيراد منشور' };
   var state = { q: '', dec: '', star: '', tier: '', sort: 'rev-desc', shown: 0 };
   var TIER = 1000000;
@@ -182,11 +228,14 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  prep(); stats(); chips(); render();
-  $('tabFilms').onclick = function () { show('films'); };
+  if (location.hash === '#films') { show('films'); ensureFilms(function () {}); }
+  else setTimeout(function () { if (!inited && !loading) ensureFilms(function () {}); }, 5000);
+  $('tabFilms').onclick = function () { show('films'); ensureFilms(function () {}); };
   $('tabPeople').onclick = function () { show('people'); };
-  $('tabArticles').onclick = function () { show('articles'); };
-  if (location.hash === '#films') show('films');
+  $('tabArticles').onclick = function () {
+    show('articles');
+    if (window.ArtView) { window.ArtView.load(); }
+  };
   var t;
   $('flmSearch').addEventListener('input', function () {
     $('flmClear').hidden = !$('flmSearch').value;
