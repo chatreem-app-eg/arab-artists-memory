@@ -14,7 +14,8 @@
   var D = null;
   var SRC = {};
   var inited = false, loading = false;
-  function assetVer() { var s = document.querySelector('script[src*="data/artists.js"]'); var m = s && s.getAttribute('src').match(/[?&]v=([^&]+)/); return m ? m[1] : ''; }
+  function online() { var p = location.protocol; return p === 'http:' || p === 'https:'; }
+  function assetVer() { if (!online()) return ''; var s = document.querySelector('script[src*="data/artists.js"]'); var m = s && s.getAttribute('src').match(/[?&]v=([^&]+)/); return m ? m[1] : ''; }
   function ensureFilms(done) {
     if (window.D_FILMS) { init(); done(); return; }
     if (loading) return;
@@ -22,7 +23,7 @@
     var l = document.querySelector('#flmList .art-loading');
     if (l) { l.classList.remove('art-error'); l.textContent = 'جارٍ تحميل الأرقام… أول تحميل بياخد لحظة على النت البطيء'; }
     var s = document.createElement('script');
-    s.src = 'data/films.js?v=' + assetVer();
+    var av = assetVer(); s.src = 'data/films.js' + (av ? '?v=' + av : '');
     s.async = true;
     var settled = false;
     var timer = setTimeout(function () {
