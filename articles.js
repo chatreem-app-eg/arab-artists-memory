@@ -52,21 +52,48 @@
     if (state.loaded) { done(); return; }
     if (state.loading) return;
     state.loading = true;
+    var lg = $('artLoading');
+    if (lg) { lg.classList.remove('art-error'); lg.textContent = 'جارٍ تحميل المقالات… أول تحميل بياخد لحظة على النت البطيء'; }
     var s = document.createElement('script');
     s.src = 'data/articles.js?v=' + VER;
     s.async = true;
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true; state.loading = false;
+      fail('التحميل بياخد وقت أطول من المعتاد. اتأكد من الاتصال وجرّب تاني.');
+    }, 25000);
+    function fail(msg) {
+      var l = $('artLoading');
+      if (!l) return;
+      l.classList.add('art-error');
+      l.textContent = msg + ' ';
+      var r = document.createElement('button');
+      r.type = 'button'; r.className = 'load-more'; r.textContent = 'جرّب تاني';
+      r.onclick = function () { l.classList.remove('art-error'); l.textContent = 'جارٍ تحميل المقالات…'; state.loading = false; loadData(apply); };
+      l.appendChild(r);
+    }
     s.onload = function () {
-      state.items = prepare(window.D_ARTICLES || []);
-      state.loaded = true; state.loading = false;
-      buildChips();
-      buildPubFilter();
-      var t = $('tabArticlesCount'); if (t) t.textContent = fmt(state.items.length);
-      done();
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      state.loading = false;
+      try {
+        state.items = prepare(window.D_ARTICLES || []);
+        state.loaded = true;
+        buildChips();
+        buildPubFilter();
+        var t = $('tabArticlesCount'); if (t) t.textContent = fmt(state.items.length);
+        done();
+      } catch (e) {
+        state.loaded = false;
+        fail('حصلت مشكلة في ترتيب المقالات على الجهاز ده. جرّب تاني.');
+      }
     };
     s.onerror = function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
       state.loading = false;
-      var l = $('artLoading');
-      if (l) { l.textContent = 'مش قادر أحمل المقالات دلوقتي. اتأكد من الاتصال وجرّب تاني.'; l.classList.add('art-error'); }
+      fail('مش قادر أحمل المقالات دلوقتي. اتأكد من الاتصال وجرّب تاني.');
     };
     document.head.appendChild(s);
   }
@@ -344,6 +371,11 @@
   }
   $('tabPeople').onclick = function () { show('people'); };
   $('tabArticles').onclick = function () { show('articles'); };
+  window.ArtView = {
+    show: function () { show('articles'); },
+    load: function () { loadData(apply); },
+    loaded: function () { return !!state.loaded; }
+  };
 
   var t;
   $('artSearch').addEventListener('input', function () { clearTimeout(t); t = setTimeout(apply, 120); });
@@ -352,4 +384,5 @@
   $('artMore').onclick = function () { state.limit += 8; draw(); };
 
   if (location.hash === '#articles') show('articles', false);
+  else setTimeout(function () { if (!state.loaded && !state.loading) loadData(function () {}); }, 2200);
 })();
