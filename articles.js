@@ -22,7 +22,7 @@
   var PUB_KEY = 'artPublished.v1';
   var pub = {};
   try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
-  var VER = '20261212bp';
+  var VER = (location.protocol === 'http:' || location.protocol === 'https:') ? '20261212bq' : '';
   function pkey(a) { return a.h + '¦' + (a.u || ''); }
   function isPub(a) { return pub[pkey(a)] === 1 || pub[a.h] === 1; }
   function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
@@ -55,7 +55,7 @@
     var lg = $('artLoading');
     if (lg) { lg.classList.remove('art-error'); lg.textContent = 'جارٍ تحميل المقالات… أول تحميل بياخد لحظة على النت البطيء'; }
     var s = document.createElement('script');
-    s.src = 'data/articles.js?v=' + VER;
+    s.src = 'data/articles.js' + (VER ? '?v=' + VER : '');
     s.async = true;
     var settled = false;
     var timer = setTimeout(function () {
