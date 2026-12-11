@@ -20,7 +20,20 @@ function photoEl(a,cls,w,h){
   return el('span',cls==='sg-ph'?'sg-mono':'monogram',a.n?a.n[0]:'؟');
 }
 
+function assetVer(){var s=document.querySelector('script[src*="data/artists.js"]');var m=s&&s.getAttribute('src').match(/[?&]v=([^&]+)/);return m?m[1]:''}
 function postOf(a){const P=window.D_POSTS||{};return P[a.n]||null}
+function hasPost(a){var K=window.D_POSTS_KEYS;if(K)return !!K[a.n];return !!postOf(a)}
+let postsLoading=false,postsQueue=[];
+function ensurePosts(cb){
+  if(window.D_POSTS){cb(null);return}
+  postsQueue.push(cb);
+  if(postsLoading)return;
+  postsLoading=true;
+  const s=document.createElement('script');s.src='data/posts.js?v='+assetVer();s.async=true;
+  s.onload=()=>{postsLoading=false;const q=postsQueue;postsQueue=[];q.forEach(f=>{try{f(null)}catch(e){}})};
+  s.onerror=()=>{postsLoading=false;const q=postsQueue;postsQueue=[];q.forEach(f=>{try{f(new Error('load'))}catch(e){}})};
+  document.head.appendChild(s);
+}
 function fallbackCopy(txt,done){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
 function copyText(txt,btn){const done=()=>{const o=btn.textContent;btn.textContent='اتنسخ ✓';setTimeout(()=>btn.textContent=o,1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done))}else fallbackCopy(txt,done)}
 function postText(a,p){
@@ -61,10 +74,19 @@ function openPost(a){
   x.onclick=close;
 }
 function readyPostBtn(a){
-  if(!postOf(a))return null;
+  if(!hasPost(a))return null;
   const b=el('button','post-btn','بوست جاهز');b.type='button';
   b.setAttribute('aria-label','بوست جاهز عن '+a.n);
-  b.onclick=e=>{e.preventDefault();e.stopPropagation();openPost(a)};
+  b.onclick=e=>{
+    e.preventDefault();e.stopPropagation();
+    if(window.D_POSTS){openPost(a);return}
+    const label=b.textContent;b.disabled=true;b.textContent='بجهّز البوست…';
+    ensurePosts(err=>{
+      b.disabled=false;b.textContent=label;
+      if(err||!postOf(a)){b.textContent='مش قادر أحمّل البوست';setTimeout(()=>{b.textContent=label},2200);return}
+      openPost(a);
+    });
+  };
   return b;
 }
 function card(a){
@@ -104,7 +126,7 @@ function draw(){
     empty.append(el('h3','','لا توجد أسماء مطابقة'),el('p','','جرّب اسماً أقصر أو وسّع نطاق السنوات أو غيّر الفئة.'));
     const b=el('button','load-more','إعادة ضبط البحث');b.onclick=reset;empty.append(b);frag.append(empty);
   } else filtered.slice(0,limit).forEach(a=>frag.append(card(a)));
-  $('grid').replaceChildren(frag);
+  const gridEl=$('grid');while(gridEl.firstChild)gridEl.removeChild(gridEl.firstChild);gridEl.appendChild(frag);
   $('count').textContent=`${fmt(filtered.length)} نتيجة من أصل ${fmt(ALL.length)} اسم`;
   $('shown').textContent=filtered.length?`تُعرض ${fmt(Math.min(limit,filtered.length))} من ${fmt(filtered.length)} نتيجة`:'';
   $('more').hidden=limit>=filtered.length;
