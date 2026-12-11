@@ -1,0 +1,29 @@
+{
+ "v": "20261212cr",
+ "note": "Authoritative list of files the app must have. Paths are relative to the site root. 'files' are versioned with 'v' and must be replaced on every sync; 'static_dirs' are content that is only ever added, never renamed or removed.",
+ "files": [
+  "index.html",
+  "style.css",
+  "app.js",
+  "articles.js",
+  "films.js",
+  "manifest.webmanifest",
+  "version.json",
+  "data/artists.js",
+  "data/people.js",
+  "data/posts.js",
+  "data/articles.js",
+  "data/films.js",
+  "data/files.json"
+ ],
+ "static_dirs": [
+  "photos/",
+  "assets/"
+ ],
+ "lazy": [
+  "data/posts.js",
+  "data/articles.js",
+  "data/films.js"
+ ],
+ "lazy_note": "These three are loaded on demand by app.js/articles.js/films.js and are NOT named in index.html script tags. They are required: without them the posts button, the articles tab and the films tab fail."
+}
