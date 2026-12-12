@@ -1,5 +1,5 @@
 {
- "v": "20261212eg",
+ "v": "20261212eh",
  "note": "Authoritative list of files the app must have. Paths are relative to the site root. 'files' are versioned with 'v' and must be replaced on every sync; 'static_dirs' are content that is only ever added, never renamed or removed.",
  "files": [
   "index.html",
