@@ -41,11 +41,13 @@
       b.onclick = function () { el.classList.remove('art-error'); el.textContent = 'جارٍ تحميل الأرقام…'; loading = false; ensureFilms(function () {}); };
       el.appendChild(b);
     }
-    s.onload = function () {
+    function complete() {
       if (settled) return;
+      if (!window.D_FILMS) { s.onerror(); return; }
       settled = true; clearTimeout(timer); loading = false;
       try { init(); done(); } catch (e) { fail('حصلت مشكلة في ترتيب الأرقام على الجهاز ده. جرّب تاني.'); }
     };
+    s.onload = function () { if (window.D_FILMS_READY) { window.D_FILMS_READY.then(complete, s.onerror); } else { complete(); } };
     s.onerror = function () {
       if (settled) return;
       settled = true; clearTimeout(timer); loading = false;
@@ -94,14 +96,14 @@
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (out.length === 1 || lo === hi) {
       var g0 = out[0];
-      html = '<span class="flmrev">' + fmt(g0[0][0]) + ' جنيه</span>';
+      html = '<span class="flmrev">' + (f.approx || '') + fmt(g0[0][0]) + ' جنيه</span>';
       html += '<span class="flmbadge">' + (KIND[g0[0][4]] || '') + ' · ' + (SRC[g0[0][2]] ? SRC[g0[0][2]][0].split(':')[0] : g0[0][2]) + '</span>';
     } else {
       html = '<span class="flmrev">من ' + fmt(lo) + ' إلى ' + fmt(hi) + ' جنيه</span><span class="flmbadge">المصادر اختلفت</span>';
     }
     if (out.length === 1 && lo === hi && !adj.length) {
       var r0 = out[0][0], s0 = SRC[r0[2]] || [r0[2], ''];
-      return '<div><span class="flmrev">' + fmt(r0[0]) + ' جنيه</span><span class="flmbadge">' + (KIND[r0[4]] || '') + ' · ' + s0[0] + ' · رقم سنة ' + r0[3] + '</span></div>';
+      return '<div><span class="flmrev">' + (f.approx || '') + fmt(r0[0]) + ' جنيه</span><span class="flmbadge">' + (KIND[r0[4]] || '') + ' · ' + s0[0] + ' · رقم سنة ' + r0[3] + '</span></div>';
     }
     var parts = [];
     out.forEach(function (g) {
