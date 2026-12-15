@@ -1,5 +1,5 @@
 {
-  "v": "20261212h48",
+  "v": "20261212h49",
   "note": "Authoritative list of files the app must have. Paths are relative to the site root. 'files' are versioned with 'v' and must be replaced on every sync; 'static_dirs' are content that is only ever added, never renamed or removed.",
   "files": [
     "index.html",
@@ -33,6 +33,9 @@
     "data/posts-16.js",
     "data/posts-17.js",
     "data/posts-18.js",
+    "data/posts-19.js",
+    "data/posts-20.js",
+    "data/posts-21.js",
     "data/artists-01.js",
     "data/artists-02.js",
     "data/artists-03.js",
@@ -43,6 +46,7 @@
     "data/people-04.js",
     "data/people-05.js",
     "data/people-06.js",
+    "data/people-07.js",
     "data/articles-01.js",
     "data/articles-02.js",
     "data/articles-03.js",
@@ -54,7 +58,9 @@
     "data/articles-09.js",
     "data/articles-10.js",
     "data/articles-11.js",
-    "data/articles-12.js"
+    "data/articles-12.js",
+    "data/articles-13.js",
+    "data/articles-14.js"
   ],
   "static_dirs": [
     "photos/",
@@ -82,6 +88,9 @@
     "data/posts-16.js",
     "data/posts-17.js",
     "data/posts-18.js",
+    "data/posts-19.js",
+    "data/posts-20.js",
+    "data/posts-21.js",
     "data/articles-01.js",
     "data/articles-02.js",
     "data/articles-03.js",
@@ -93,7 +102,9 @@
     "data/articles-09.js",
     "data/articles-10.js",
     "data/articles-11.js",
-    "data/articles-12.js"
+    "data/articles-12.js",
+    "data/articles-13.js",
+    "data/articles-14.js"
   ],
   "lazy_note": "The posts, articles and films scripts and their listed chunks load on demand."
 }
