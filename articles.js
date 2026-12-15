@@ -22,7 +22,9 @@
   var PUB_KEY = 'artPublished.v1';
   var pub = {};
   try { pub = JSON.parse(localStorage.getItem(PUB_KEY) || '{}') || {}; } catch (e) { pub = {}; }
-  var VER = (location.protocol === 'http:' || location.protocol === 'https:') ? '20261212h1' : '';
+  var releaseScript = document.querySelector('script[src*="data/artists.js"]');
+  var releaseMatch = releaseScript && releaseScript.getAttribute('src').match(/[?&]v=([^&]+)/);
+  var VER = /^https?:$/.test(location.protocol) && releaseMatch ? releaseMatch[1] : '';
   function pkey(a) { return a.h + '¦' + (a.u || ''); }
   function isPub(a) { return pub[pkey(a)] === 1 || pub[a.h] === 1; }
   function savePub() { try { localStorage.setItem(PUB_KEY, JSON.stringify(pub)); } catch (e) { toast('تعذر حفظ العلامة على الجهاز'); } }
@@ -73,7 +75,7 @@
       r.onclick = function () { l.classList.remove('art-error'); l.textContent = 'جارٍ تحميل المقالات…'; state.loading = false; loadData(apply); };
       l.appendChild(r);
     }
-    s.onload = function () {
+    function complete() {
       if (settled) return;
       settled = true; clearTimeout(timer);
       state.loading = false;
@@ -89,6 +91,7 @@
         fail('حصلت مشكلة في ترتيب المقالات على الجهاز ده. جرّب تاني.');
       }
     };
+    s.onload = function () { var pending=window.D_ARTICLES_READY; if(pending){pending.then(complete,s.onerror);}else{complete();} };
     s.onerror = function () {
       if (settled) return;
       settled = true; clearTimeout(timer);
