@@ -216,7 +216,7 @@
     var top = items.reduce(function (a, b) { return b.rev > a.rev ? b : a; }, items[0]);
     $('flmStatTop').textContent = top ? nf.format(top.rev) : '—';
     var ys = items.map(function (i) { return i.y; });
-    $('flmStatYears').textContent = nf.format(Math.min.apply(null, ys)) + '–' + nf.format(Math.max.apply(null, ys));
+    $('flmStatYears').textContent = 'من ' + Math.min.apply(null, ys) + ' إلى ' + Math.max.apply(null, ys);
   }
 
   /* views */
