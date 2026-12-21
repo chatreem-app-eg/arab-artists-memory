@@ -164,6 +164,7 @@
       return card(it, (state.sort === 'rev-desc' && it.rev >= TIER) ? i + 1 : 0);
     }).join('') || '<p class="art-loading">مفيش نتائج مطابقة.</p>';
     $('flmStatus').textContent = list.length + ' فيلم';
+    var tt = $('flmListTitle'); if (tt) tt.textContent = state.q ? 'نتائج البحث' : 'كل الأفلام';
     $('flmShown').textContent = 'معروض ' + slice.length + ' من ' + list.length;
     $('flmMore').hidden = slice.length >= list.length;
   }
