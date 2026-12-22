@@ -216,7 +216,8 @@
     var top = items.reduce(function (a, b) { return b.rev > a.rev ? b : a; }, items[0]);
     $('flmStatTop').textContent = top ? nf.format(top.rev) : '—';
     var ys = items.map(function (i) { return i.y; });
-    $('flmStatYears').textContent = 'من ' + Math.min.apply(null, ys) + ' إلى ' + Math.max.apply(null, ys);
+    function arNum(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+    $('flmStatYears').textContent = 'من ' + arNum(Math.min.apply(null, ys)) + ' إلى ' + arNum(Math.max.apply(null, ys));
   }
 
   /* views */
