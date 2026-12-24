@@ -5,7 +5,10 @@
   window[g]=null;
   function next(){
    if(i===paths.length){resolve(window[g]);return}
-   var s=document.createElement('script');s.src='data/'+paths[i++]+"?v=20261223h66";
+   var cur=document.currentScript||{};
+   var mm=(cur.src||'').match(/[?&]v=([^&]+)/);
+   var vq=mm?'?v='+mm[1]:'';
+   var s=document.createElement('script');s.src='data/'+paths[i++]+vq;
    s.onload=next;s.onerror=reject;document.head.appendChild(s);
   }
   next();
