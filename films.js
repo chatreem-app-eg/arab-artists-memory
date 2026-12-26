@@ -99,7 +99,7 @@
       html = '<span class="flmrev">' + (f.approx || '') + fmt(g0[0][0]) + ' جنيه</span>';
       html += '<span class="flmbadge">' + (KIND[g0[0][4]] || '') + ' · ' + (SRC[g0[0][2]] ? SRC[g0[0][2]][0].split(':')[0] : g0[0][2]) + '</span>';
     } else {
-      html = '<span class="flmrev">من ' + fmt(lo) + ' إلى ' + fmt(hi) + ' جنيه</span><span class="flmbadge">المصادر اختلفت</span>';
+      html = '<span class="flmrev">من ' + fmt(lo) + ' إلى ' + fmt(hi) + ' جنيه</span><span class="flmbadge">' + (f.rl || 'رقمان من نطاقين مختلفين') + '</span>';
     }
     if (out.length === 1 && lo === hi && !adj.length) {
       var r0 = out[0][0], s0 = SRC[r0[2]] || [r0[2], ''];
